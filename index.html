@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小数の計算プリント</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Zen Maru Gothic', sans-serif;
+            font-feature-settings: "palt";
+            background-color: #f3f4f6;
+            color: #1f2937;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding-bottom: 40px;
+            background-image: 
+                linear-gradient(rgba(200, 200, 200, 0.3) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(200, 200, 200, 0.3) 1px, transparent 1px);
+            background-size: 20px 20px;
+            user-select: none; 
+            -webkit-user-select: none;
+        }
+        
+        .tab-container {
+            display: flex;
+            gap: 0.5rem;
+            margin: 20px 0 10px;
+            z-index: 10;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 95%;
+        }
+        .tab-btn {
+            padding: 0.6rem 1.2rem;
+            border-radius: 1rem 1rem 0 0;
+            font-weight: bold;
+            font-size: 1rem;
+            background: #e5e7eb;
+            color: #6b7280;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 -2px 4px rgba(0,0,0,0.05);
+            font-family: 'Zen Maru Gothic', sans-serif;
+            white-space: nowrap;
+        }
+        .tab-btn:hover { background: #d1d5db; }
+        .tab-btn.active {
+            background: white;
+            color: #3b82f6;
+            transform: translateY(2px);
+            box-shadow: 0 -4px 6px -1px rgba(0, 0, 0, 0.1);
+            padding-bottom: 0.8rem;
+            z-index: 20;
+        }
+
+        .sheet {
+            background: white;
+            width: 210mm;
+            height: 297mm;
+            margin: 0 auto 20px;
+            padding: 15mm; 
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            position: relative;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            display: none;
+        }
+        .sheet.active { display: flex; }
+
+        /* --- html2canvas 画像保存時の位置補正用スタイル --- */
+        /* 保存時のみ適用されるクラス .capturing */
+        .sheet.capturing .header-input {
+            transform: translateY(5px); /* 名前欄の下線を下げる */
+        }
+        .sheet.capturing input.box {
+            transform: translateY(5px); /* 答えの枠を下げる */
+        }
+        .sheet.capturing .v-operator,
+        .sheet.capturing .v-num2 {
+            padding-bottom: 0.4rem !important; /* 筆算の線を下げるためにパディングを増やす */
+        }
+        .sheet.capturing .v-line {
+             /* divで線を描画している場合 */
+            transform: translateY(3px);
+        }
+        /* ------------------------------------------ */
+
+        .header-box {
+            border: 3px solid #374151;
+            border-radius: 12px;
+            padding: 0.8rem 1.5rem;
+            margin-bottom: 1rem;
+            background-color: #fff;
+            flex-shrink: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end; /* 下揃え */
+            flex-wrap: nowrap;
+            overflow: hidden;
+        }
+        .header-title h1 { white-space: nowrap; }
+        
+        .header-inputs {
+            display: flex;
+            align-items: flex-end; /* ここも下揃え */
+            gap: 0.5rem;
+            flex-shrink: 0;
+            white-space: nowrap;
+            margin-left: 1rem;
+            padding-bottom: 2px; /* 微調整 */
+        }
+        .header-label {
+            font-size: 0.875rem;
+            font-weight: bold;
+            white-space: nowrap;
+            margin-bottom: 5px; /* 線との位置合わせ */
+        }
+        .header-input {
+            border: none;
+            border-bottom: 2px solid #9ca3af;
+            background: transparent;
+            text-align: center;
+            font-family: 'Zen Maru Gothic', sans-serif;
+            font-weight: bold;
+            color: #1f2937;
+            font-size: 1.1rem;
+            outline: none;
+            border-radius: 0;
+            padding: 0 0.2rem;
+            margin-bottom: 2px; /* 少し浮かせる */
+            user-select: text;
+            -webkit-user-select: text;
+            height: 1.8rem; /* 高さを固定 */
+        }
+        .header-input:focus {
+            border-bottom-color: #3b82f6;
+            background-color: #eff6ff;
+        }
+
+        /* Score area */
+        .score-box {
+            display: flex;
+            align-items: center; /* 縦方向中央 */
+            border: 2px solid #1f2937;
+            border-radius: 0.5rem;
+            padding: 0.2rem 0.5rem;
+            background-color: white;
+            height: 2.5rem; /* 高さを固定 */
+        }
+        .score-label {
+            font-size: 0.875rem;
+            font-weight: bold;
+            color: #4b5563;
+            margin-left: 0.25rem;
+            margin-top: 2px; /* 微調整 */
+        }
+        #score-display-1, #score-display-2, #score-display-3, #score-display-4 {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #e11d48;
+            width: 3.5rem;
+            text-align: right;
+            font-family: monospace;
+            line-height: 1; /* 行送りを詰める */
+            margin-top: 2px; /* 微調整 */
+        }
+        .score-total {
+            font-size: 1.125rem;
+            font-weight: bold;
+            color: #9ca3af;
+            margin-right: 0.25rem;
+            margin-top: 4px; /* 微調整 */
+        }
+        
+        .problems-wrapper-h {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3rem; 
+            flex-grow: 1; 
+            padding: 1rem 0;
+            height: 100%; 
+        }
+        .problems-wrapper-v {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+            flex-grow: 1;
+            align-content: space-between;
+            padding: 1rem 0;
+        }
+        .problem-column {
+            display: flex;
+            flex-direction: column;
+            height: 100%; 
+            justify-content: space-between; 
+        }
+        .problem-item-h {
+            font-size: 1.3rem;
+            border-bottom: 1px dashed #e5e7eb;
+            display: flex;
+            align-items: center;
+            width: 100%;
+            padding: 0.5rem 0;
+        }
+        .problem-item-v {
+            font-size: 1.25rem;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            width: 100%;
+            padding: 0.5rem 0;
+        }
+
+        .vertical-calc {
+            display: inline-grid;
+            grid-template-columns: 1.5rem 1fr;
+            grid-template-rows: auto auto auto auto auto; /* 行を追加（線用） */
+            text-align: right;
+            font-family: inherit;
+            gap: 0;
+            line-height: 1.2;
+        }
+        .v-operator {
+            grid-column: 1;
+            grid-row: 2;
+            text-align: left;
+            align-self: end;
+            padding-bottom: 0.2rem;
+            border-bottom: 2px solid #374151;
+        }
+        .v-num1 { grid-column: 2; grid-row: 1; letter-spacing: 2px; }
+        .v-num2 { 
+            grid-column: 2; 
+            grid-row: 2; 
+            border-bottom: 2px solid #374151;
+            padding-bottom: 0.2rem;
+            letter-spacing: 2px;
+        }
+        /* 筆算の線を div で描画（html2canvas対策） */
+        .v-line {
+            grid-column: 1 / span 2;
+            grid-row: 3;
+            height: 2px;
+            background-color: #374151; /* Border color */
+            width: 100%;
+            margin-bottom: 0.2rem;
+            display: none; /* 通常は非表示（borderを使用）必要に応じて切り替え */
+        }
+        .v-answer-area {
+            grid-column: 1 / span 2;
+            grid-row: 4;
+            padding-top: 0.2rem;
+            display: flex;
+            justify-content: flex-end;
+            position: relative;
+        }
+        
+        .vertical-calc .input-wrapper {
+            margin-left: 10px;
+        }
+
+        .problem-number {
+            width: 2rem;
+            text-align: center;
+            font-weight: bold;
+            color: #6b7280;
+            flex-shrink: 0;
+            font-size: 1rem;
+            margin-right: 0.2rem;
+        }
+
+        input.box {
+            width: 4rem;
+            height: 2.5rem;
+            border: 2px solid #9ca3af;
+            border-radius: 8px;
+            margin: 0 0.2rem;
+            font-weight: bold;
+            color: #1f2937;
+            font-size: 1.3rem; 
+            text-align: center;
+            outline: none;
+            background: #f9fafb;
+            transition: all 0.2s;
+            font-family: 'Zen Maru Gothic', sans-serif;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        .vertical-calc input.box {
+            width: 4.5rem;
+            text-align: right;
+            padding-right: 0.5rem;
+            font-size: 1.5rem; 
+            height: 2.8rem;
+        }
+        input.box:focus {
+            border-color: #3b82f6;
+            background-color: #eff6ff;
+            transform: scale(1.05);
+            z-index: 5;
+        }
+        input.box.correct { border-color: #9ca3af; background-color: #f9fafb; }
+        input.box.incorrect { border-color: #ef4444; background-color: #fef2f2; }
+
+        .input-wrapper { position: relative; display: inline-block; }
+        
+        .input-mark {
+            position: absolute;
+            top: 50%;
+            left: 55%;
+            /* translateを使わずmarginで調整（html2canvas対策） */
+            transform: translate(-50%, -50%);
+            color: #ef4444; 
+            font-size: 4.5rem;
+            font-family: 'Zen Maru Gothic', sans-serif;
+            pointer-events: none;
+            display: none;
+            z-index: 999; 
+            opacity: 0.8;
+            /* text-shadowを使ってdrop-shadowの代わりにする（html2canvasで安定） */
+            text-shadow: 2px 2px 0px rgba(255, 255, 255, 0.8);
+            line-height: 1;
+            width: 100%;
+            text-align: center;
+        }
+        /* 筆算の場合は右にずらす */
+        .vertical-calc .input-mark { 
+            left: 60%; 
+        }
+        .input-mark.show { display: block; animation: popIn 0.3s; }
+
+        @keyframes popIn {
+            0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 0.8; }
+        }
+
+        .controls {
+            width: 100%;
+            max-width: 210mm;
+            margin: 0 auto 20px;
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+        }
+        .btn-control {
+            font-weight: bold;
+            padding: 0.75rem 1.5rem;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            border: none;
+            font-family: 'Zen Maru Gothic', sans-serif;
+        }
+        .btn-control:hover { transform: translateY(-2px); }
+
+        .toast {
+            position: fixed;
+            top: 2rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            background-color: #f59e0b; 
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 9999px;
+            font-weight: bold;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            z-index: 50;
+            opacity: 0;
+            transition: all 0.3s;
+            pointer-events: none;
+            font-family: 'Zen Maru Gothic', sans-serif;
+        }
+        .toast.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        #result-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        #result-modal.show { opacity: 1; pointer-events: auto; }
+        .modal-content {
+            background: white;
+            padding: 3rem;
+            border-radius: 2rem;
+            text-align: center;
+            width: 480px;
+            transform: scale(0.9);
+            transition: transform 0.3s;
+            font-family: 'Zen Maru Gothic', sans-serif;
+        }
+        #result-modal.show .modal-content { transform: scale(1); }
+
+        #confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 99; }
+
+        #print-area { display: none; }
+
+        /* --- Print Styles --- */
+        @media print {
+            @page { size: A4; margin: 0; }
+            body { background: none; display: block; padding: 0; height: auto; user-select: auto; }
+            .controls, .toast, #result-modal, #confetti-canvas, .tab-container, .sheet { display: none !important; }
+            #print-area { display: block !important; }
+            .print-sheet {
+                width: 210mm;
+                height: 297mm;
+                page-break-after: always;
+                padding: 15mm;
+                background: white;
+                position: relative;
+                box-sizing: border-box;
+                display: flex;
+                flex-direction: column;
+            }
+            .print-sheet:last-child { page-break-after: auto; }
+            .problems-wrapper-h {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 3rem; 
+                flex-grow: 1; 
+                padding: 1rem 0;
+                height: 100%; 
+            }
+            .problems-wrapper-v {
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 0.5rem;
+                flex-grow: 1;
+                align-content: space-between;
+                padding: 1rem 0;
+            }
+            
+            /* 筆算の線 (div) を印刷時も維持 */
+            .v-operator { border-bottom: 2px solid #374151 !important; }
+            .v-num2 { border-bottom: 2px solid #374151 !important; }
+            
+            .print-sheet.question-mode input.box {
+                border-width: 2px;
+                border-color: #374151;
+                color: transparent !important; 
+                background: white !important;
+                box-shadow: none;
+            }
+            .print-sheet.question-mode .input-mark { display: none !important; }
+            .print-sheet.answer-mode input.box {
+                border-width: 2px;
+                border-color: #ef4444; 
+                color: #ef4444 !important; 
+                background: white !important;
+                box-shadow: none;
+                font-weight: bold;
+            }
+            .print-sheet.answer-mode .input-mark { display: none !important; }
+            .header-input {
+                color: black !important;
+                background: transparent !important;
+                border-bottom: 2px solid #374151 !important;
+            }
+        }
+    </style>
+</head>
+<body oncontextmenu="return false;" onselectstart="return false;" ondragstart="return false;">
+
+    <div class="tab-container">
+        <button id="tab-btn-1" class="tab-btn active" onclick="app.switchTab(1)">たし算（横）</button>
+        <button id="tab-btn-2" class="tab-btn" onclick="app.switchTab(2)">ひき算（横）</button>
+        <button id="tab-btn-3" class="tab-btn" onclick="app.switchTab(3)">たし算（筆算）</button>
+        <button id="tab-btn-4" class="tab-btn" onclick="app.switchTab(4)">ひき算（筆算）</button>
+    </div>
+
+    <div class="controls">
+        <button onclick="app.generateProblems()" class="btn-control bg-indigo-600 text-white hover:bg-indigo-700">
+            <span>🔄</span> 新しい問題
+        </button>
+        <button onclick="app.checkAnswers()" class="btn-control bg-rose-500 text-white hover:bg-rose-600">
+            <span>💮</span> 答え合わせ
+        </button>
+        <button onclick="app.saveCurrentSheetAsImage()" class="btn-control bg-green-600 text-white hover:bg-green-700">
+            <span>💾</span> 結果を残す
+        </button>
+        <button onclick="app.printSheets()" class="btn-control bg-slate-700 text-white hover:bg-slate-800">
+            <span>🖨️</span> 印刷する
+        </button>
+    </div>
+
+    <!-- Sheet 1 -->
+    <div class="sheet active" id="sheet-1">
+        <div class="header-box">
+            <div class="header-title">
+                <div class="text-gray-500 font-bold mb-1 text-sm">3年生 算数</div>
+                <h1 class="text-2xl font-black text-gray-800 whitespace-nowrap">小数のたし算</h1>
+            </div>
+            <div class="header-inputs">
+                <input type="text" class="header-input w-12" maxlength="3">
+                <span class="header-label">年</span>
+                <input type="text" class="header-input w-12" maxlength="3">
+                <span class="header-label">組</span>
+                <span class="header-label ml-2">名前</span>
+                <input type="text" class="header-input w-48">
+            </div>
+        </div>
+        <div class="flex justify-between items-center mb-4 px-2">
+            <div class="text-xs font-bold text-gray-500 bg-gray-100 px-3 py-1 rounded-full">※ ▢の中に答えを入れてね</div>
+            <div class="score-box">
+                <span class="score-label">点数</span>
+                <span id="score-display-1"></span>
+                <span class="score-total">/100</span>
+            </div>
+        </div>
+        <div class="problems-wrapper-h" id="wrapper-1">
+            <div class="problem-column" id="col-left-1"></div>
+            <div class="problem-column" id="col-right-1"></div>
+        </div>
+    </div>
+
+    <!-- Sheet 2 -->
+    <div class="sheet" id="sheet-2">
+        <div class="header-box">
+            <div class="header-title">
+                <div class="text-gray-500 font-bold mb-1 text-sm">3年生 算数</div>
+                <h1 class="text-2xl font-black text-gray-800 whitespace-nowrap">小数のひき算</h1>
+            </div>
+            <div class="header-inputs">
+                <input type="text" class="header-input w-12" maxlength="3">
+                <span class="header-label">年</span>
+                <input type="text" class="header-input w-12" maxlength="3">
+                <span class="header-label">組</span>
+                <span class="header-label ml-2">名前</span>
+                <input type="text" class="header-input w-48">
+            </div>
+        </div>
+        <div class="flex justify-between items-center mb-4 px-2">
+            <div class="text-xs font-bold text-gray-500 bg-gray-100 px-3 py-1 rounded-full">※ ▢の中に答えを入れてね</div>
+            <div class="score-box">
+                <span class="score-label">点数</span>
+                <span id="score-display-2"></span>
+                <span class="score-total">/100</span>
+            </div>
+        </div>
+        <div class="problems-wrapper-h" id="wrapper-2">
+            <div class="problem-column" id="col-left-2"></div>
+            <div class="problem-column" id="col-right-2"></div>
+        </div>
+    </div>
+
+    <!-- Sheet 3 -->
+    <div class="sheet" id="sheet-3">
+        <div class="header-box">
+            <div class="header-title">
+                <div class="text-gray-500 font-bold mb-1 text-sm">3年生 算数</div>
+                <h1 class="text-xl font-black text-gray-800 whitespace-nowrap">小数のたし算（筆算）</h1>
+            </div>
+            <div class="header-inputs">
+                <input type="text" class="header-input w-12" maxlength="3">
+                <span class="header-label">年</span>
+                <input type="text" class="header-input w-12" maxlength="3">
+                <span class="header-label">組</span>
+                <span class="header-label ml-2">名前</span>
+                <input type="text" class="header-input w-48">
+            </div>
+        </div>
+        <div class="flex justify-between items-center mb-4 px-2">
+            <div class="text-xs font-bold text-gray-500 bg-gray-100 px-3 py-1 rounded-full">※ 0もわすれずにかこう</div>
+            <div class="score-box">
+                <span class="score-label">点数</span>
+                <span id="score-display-3"></span>
+                <span class="score-total">/100</span>
+            </div>
+        </div>
+        <div class="problems-wrapper-v" id="wrapper-3"></div>
+    </div>
+
+    <!-- Sheet 4 -->
+    <div class="sheet" id="sheet-4">
+        <div class="header-box">
+            <div class="header-title">
+                <div class="text-gray-500 font-bold mb-1 text-sm">3年生 算数</div>
+                <h1 class="text-xl font-black text-gray-800 whitespace-nowrap">小数のひき算（筆算）</h1>
+            </div>
+            <div class="header-inputs">
+                <input type="text" class="header-input w-12" maxlength="3">
+                <span class="header-label">年</span>
+                <input type="text" class="header-input w-12" maxlength="3">
+                <span class="header-label">組</span>
+                <span class="header-label ml-2">名前</span>
+                <input type="text" class="header-input w-48">
+            </div>
+        </div>
+        <div class="flex justify-between items-center mb-4 px-2">
+            <div class="text-xs font-bold text-gray-500 bg-gray-100 px-3 py-1 rounded-full">※ 0もわすれずにかこう</div>
+            <div class="score-box">
+                <span class="score-label">点数</span>
+                <span id="score-display-4"></span>
+                <span class="score-total">/100</span>
+            </div>
+        </div>
+        <div class="problems-wrapper-v" id="wrapper-4"></div>
+    </div>
+
+    <!-- Hidden Print Area -->
+    <div id="print-area"></div>
+
+    <!-- Toast & Modal -->
+    <div id="warning-toast" class="toast">⚠️ 半角で入力してね</div>
+    <div id="result-modal">
+        <div class="modal-content">
+            <h2 class="text-2xl text-gray-500 font-bold mb-2">けっか</h2>
+            <div id="modal-score" class="text-6xl font-black text-rose-500 mb-4 font-mono"></div>
+            <div id="modal-message" class="text-xl font-bold text-gray-700 mb-8 leading-relaxed"></div>
+            <button class="btn-control bg-blue-500 text-white hover:bg-blue-600 text-lg px-8 mx-auto" onclick="app.closeModal()">とじる</button>
+        </div>
+    </div>
+    <canvas id="confetti-canvas"></canvas>
+
+    <script>
+        class MathApp {
+            constructor() {
+                this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                this.currentTab = 1;
+                this.problems = { 1: [], 2: [], 3: [], 4: [] };
+                this.PROBLEM_CONFIG = {
+                    1: { count: 20, type: 'h', op: 'add_special' },
+                    2: { count: 20, type: 'h', op: 'sub_special' },
+                    3: { count: 20, type: 'v', op: 'add_special' },
+                    4: { count: 20, type: 'v', op: 'sub_special' }
+                };
+                this.modal = document.getElementById('result-modal');
+                this.toast = document.getElementById('warning-toast');
+                this.init();
+            }
+
+            init() {
+                this.setupConfetti();
+                this.generateProblems();
+                window.addEventListener('resize', () => this.resizeCanvas());
+            }
+
+            switchTab(tabId) {
+                this.currentTab = tabId;
+                document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+                document.getElementById(`tab-btn-${tabId}`).classList.add('active');
+                document.querySelectorAll('.sheet').forEach(sheet => sheet.classList.remove('active'));
+                document.getElementById(`sheet-${tabId}`).classList.add('active');
+            }
+
+            toFullWidth(value) {
+                if (value === undefined || value === null) return '';
+                return String(value).replace(/[0-9\.\+\-]/g, function(s) {
+                    if (s === '.') return '.'; 
+                    if (s === '+') return '＋';
+                    if (s === '-') return '－';
+                    return String.fromCharCode(s.charCodeAt(0) + 0xFEE0);
+                });
+            }
+
+            formatVerticalNum(num) {
+                let str = this.toFullWidth(num);
+                if (Number.isInteger(num)) {
+                    str += '<span style="color: transparent;">.０</span>';
+                }
+                return str;
+            }
+
+            add(a, b) { return (Math.round(a * 10) + Math.round(b * 10)) / 10; }
+            sub(a, b) { return (Math.round(a * 10) - Math.round(b * 10)) / 10; }
+
+            addUniqueProblems(targetCount, generator, existingKeys, problemList) {
+                let count = 0;
+                let attempts = 0;
+                const MAX_ATTEMPTS = 100; 
+
+                while (count < targetCount && attempts < MAX_ATTEMPTS) {
+                    const item = generator();
+                    const key = `${item.n1}${item.operator}${item.n2}`;
+                    
+                    if (!existingKeys.has(key)) {
+                        existingKeys.add(key);
+                        problemList.push(item);
+                        count++;
+                    }
+                    attempts++;
+                }
+            }
+
+            generateSpecificAdditionProblems() {
+                const problems = [];
+                const existingKeys = new Set();
+
+                // 1. 繰り上がりなし (4問)
+                this.addUniqueProblems(4, () => {
+                    let a = Math.floor(Math.random() * 8) + 1;
+                    let b = Math.floor(Math.random() * (9 - a)) + 1; 
+                    let n1 = a/10; let n2 = b/10;
+                    return { n1, n2, operator: '+', ans: this.add(n1, n2) };
+                }, existingKeys, problems);
+
+                // 2. 繰り上がりあり (5問)
+                this.addUniqueProblems(5, () => {
+                    let a = Math.floor(Math.random() * 9) + 1;
+                    let minB = 10 - a; if (minB > 9) minB = 9;
+                    let b = Math.floor(Math.random() * (9 - minB + 1)) + minB;
+                    let n1 = a/10; let n2 = b/10;
+                    return { n1, n2, operator: '+', ans: this.add(n1, n2) };
+                }, existingKeys, problems);
+
+                // 3. 整数部1の小数との計算 (3問)
+                this.addUniqueProblems(3, () => {
+                    let a = Math.floor(Math.random() * 9) + 1;
+                    let b = Math.floor(Math.random() * 9) + 1;
+                    let n1 = a/10; let n2 = 1 + b/10;
+                    if(Math.random() > 0.5) [n1, n2] = [n2, n1];
+                    return { n1, n2, operator: '+', ans: this.add(n1, n2) };
+                }, existingKeys, problems);
+
+                // 4. 整数部が5以下 (4問)
+                this.addUniqueProblems(4, () => {
+                    let A = Math.floor(Math.random() * 4) + 1;
+                    let B = Math.floor(Math.random() * (5 - A - 1)) + 1; if (B < 1) B = 1;
+                    let a = Math.floor(Math.random() * 9) + 1;
+                    let b = Math.floor(Math.random() * 9) + 1;
+                    let n1 = A + a/10; let n2 = B + b/10;
+                    return { n1, n2, operator: '+', ans: this.add(n1, n2) };
+                }, existingKeys, problems);
+
+                // 5. 整数をたす (2問)
+                this.addUniqueProblems(2, () => {
+                    let A = Math.floor(Math.random() * 5) + 1;
+                    let a = Math.floor(Math.random() * 9) + 1;
+                    let B = Math.floor(Math.random() * 5) + 1;
+                    let n1 = A + a/10; let n2 = B;
+                    return { n1, n2, operator: '+', ans: this.add(n1, n2) };
+                }, existingKeys, problems);
+
+                // 6. 整数にたす (2問)
+                this.addUniqueProblems(2, () => {
+                    let A = Math.floor(Math.random() * 5) + 1;
+                    let B = Math.floor(Math.random() * 5) + 1;
+                    let b = Math.floor(Math.random() * 9) + 1;
+                    let n1 = A; let n2 = B + b/10;
+                    return { n1, n2, operator: '+', ans: this.add(n1, n2) };
+                }, existingKeys, problems);
+
+                return problems.sort(() => Math.random() - 0.5);
+            }
+
+            generateSpecificSubtractionProblems() {
+                const problems = [];
+                const existingKeys = new Set();
+
+                // 1. 繰り下がらない (4問)
+                this.addUniqueProblems(4, () => {
+                    let a = Math.floor(Math.random() * 9) + 1; 
+                    let b = Math.floor(Math.random() * a); 
+                    if (b === 0 && Math.random() > 0.5) b = 1; 
+                    let n1 = a/10;
+                    let n2 = b/10;
+                    return { n1, n2, operator: '-', ans: this.sub(n1, n2) };
+                }, existingKeys, problems);
+
+                // 2. 引く数の整数部分が０ (4問)
+                this.addUniqueProblems(4, () => {
+                    let A = Math.floor(Math.random() * 8) + 1;
+                    let a = Math.floor(Math.random() * 10);
+                    let b = Math.floor(Math.random() * 9) + 1; 
+                    let n1 = A + a/10;
+                    let n2 = b/10;
+                    return { n1, n2, operator: '-', ans: this.sub(n1, n2) };
+                }, existingKeys, problems);
+
+                // 3. 繰り下がりあり (4問)
+                this.addUniqueProblems(4, () => {
+                    let A = Math.floor(Math.random() * 8) + 2; 
+                    let B = Math.floor(Math.random() * (A - 1)) + 1; 
+                    let a = Math.floor(Math.random() * 9); 
+                    let b = Math.floor(Math.random() * (9 - a)) + a + 1; 
+                    if (b > 9) b = 9;
+                    let n1 = A + a/10;
+                    let n2 = B + b/10;
+                    return { n1, n2, operator: '-', ans: this.sub(n1, n2) };
+                }, existingKeys, problems);
+
+                // 4. 整数から小数を引く (4問)
+                this.addUniqueProblems(4, () => {
+                    let A = Math.floor(Math.random() * 8) + 2; 
+                    let B = Math.floor(Math.random() * (A - 1)) + 1; 
+                    let b = Math.floor(Math.random() * 9) + 1; 
+                    let n1 = A;
+                    let n2 = B + b/10;
+                    return { n1, n2, operator: '-', ans: this.sub(n1, n2) };
+                }, existingKeys, problems);
+
+                // 5. 9までの数からの引き算 (4問)
+                this.addUniqueProblems(4, () => {
+                    let A = Math.floor(Math.random() * 5) + 5; 
+                    let B = Math.floor(Math.random() * A); 
+                    let a = Math.floor(Math.random() * 9) + 1; 
+                    let b = Math.floor(Math.random() * 9) + 1; 
+                    
+                    let n1 = A + a/10;
+                    let n2 = B + b/10;
+                    
+                    if (n1 <= n2) {
+                        return { n1: 1, n2: 0, operator: '-', ans: 1 };
+                    }
+                    return { n1, n2, operator: '-', ans: this.sub(n1, n2) };
+                }, existingKeys, problems);
+
+                return problems.sort(() => Math.random() - 0.5);
+            }
+
+            generateStandardProblems(config) {
+                return [];
+            }
+
+            generateProblems() {
+                this.problems[1] = this.generateSpecificAdditionProblems();
+                this.problems[3] = this.generateSpecificAdditionProblems();
+                this.problems[2] = this.generateSpecificSubtractionProblems();
+                this.problems[4] = this.generateSpecificSubtractionProblems();
+
+                this.renderHorizontal(1, this.problems[1]);
+                this.renderHorizontal(2, this.problems[2]);
+                this.renderVertical(3, this.problems[3]);
+                this.renderVertical(4, this.problems[4]);
+                
+                [1, 2, 3, 4].forEach(id => {
+                    document.getElementById(`score-display-${id}`).textContent = "";
+                });
+                
+                this.closeModal();
+            }
+
+            renderHorizontal(tabId, problems) {
+                const colLeft = document.getElementById(`col-left-${tabId}`);
+                const colRight = document.getElementById(`col-right-${tabId}`);
+                colLeft.innerHTML = ''; colRight.innerHTML = '';
+
+                problems.forEach((item, index) => {
+                    const num = index + 1;
+                    const n1Val = this.toFullWidth(item.n1);
+                    const n2Val = this.toFullWidth(item.n2);
+                    const opVal = this.toFullWidth(item.operator);
+                    const html = `
+                        <div class="problem-item-h" id="p${tabId}-${index}">
+                            <span class="problem-number">(${num})</span>
+                            <span class="text-xl mr-2">${n1Val} ${opVal} ${n2Val}</span>
+                            <span class="mx-1">＝</span>
+                            <div class="input-wrapper">
+                                <input type="text" class="box" data-idx="${index}" placeholder="">
+                                <div class="input-mark">○</div>
+                            </div>
+                        </div>
+                    `;
+                    if (index % 2 === 0) {
+                        colLeft.insertAdjacentHTML('beforeend', html);
+                    } else {
+                        colRight.insertAdjacentHTML('beforeend', html);
+                    }
+                });
+                this.setupInputs(tabId);
+            }
+
+            renderVertical(tabId, problems) {
+                const wrapper = document.getElementById(`wrapper-${tabId}`);
+                wrapper.innerHTML = '';
+
+                problems.forEach((item, index) => {
+                    const num = index + 1;
+                    const n1Val = this.formatVerticalNum(item.n1);
+                    const n2Val = this.formatVerticalNum(item.n2);
+                    const opVal = this.toFullWidth(item.operator);
+                    const html = `
+                        <div class="problem-item-v" id="p${tabId}-${index}">
+                            <span class="problem-number">(${num})</span>
+                            <div class="vertical-calc">
+                                <div class="v-num1">${n1Val}</div>
+                                <div class="v-operator">${opVal}</div>
+                                <div class="v-num2">${n2Val}</div>
+                                <div class="v-line"></div>
+                                <div class="v-answer-area">
+                                    <div class="input-wrapper">
+                                        <input type="text" class="box" data-idx="${index}">
+                                        <div class="input-mark">○</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    wrapper.insertAdjacentHTML('beforeend', html);
+                });
+                this.setupInputs(tabId);
+            }
+
+            setupInputs(tabId) {
+                const inputs = document.querySelectorAll(`#sheet-${tabId} input.box`);
+                inputs.forEach((input, index) => {
+                    input.addEventListener('input', (e) => {
+                        let val = e.target.value;
+                        val = val.replace(/[０-９．]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
+                        val = val.replace(/[^0-9.]/g, '');
+                        if (e.target.value !== val) {
+                            e.target.value = val;
+                        }
+                        input.classList.remove('correct', 'incorrect');
+                        const mark = input.parentElement.querySelector('.input-mark');
+                        if(mark) mark.classList.remove('show');
+                    });
+                    
+                    input.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter') {
+                            if (inputs[index + 1]) inputs[index + 1].focus();
+                            else input.blur();
+                        }
+                    });
+                });
+            }
+
+            checkAnswers() {
+                const tabId = this.currentTab;
+                const problemSet = this.problems[tabId];
+                const config = this.PROBLEM_CONFIG[tabId];
+                let correctCount = 0;
+                let allAnswered = true;
+
+                problemSet.forEach((item, index) => {
+                    const rowId = `p${tabId}-${index}`;
+                    const row = document.getElementById(rowId);
+                    const input = row.querySelector('input.box');
+                    const mark = row.querySelector('.input-mark');
+                    const userVal = input.value;
+
+                    if (userVal === '') allAnswered = false;
+
+                    const isCorrect = (parseFloat(userVal) === item.ans);
+
+                    input.classList.remove('correct', 'incorrect');
+                    mark.classList.remove('show');
+
+                    if (isCorrect) {
+                        input.classList.add('correct');
+                        mark.classList.add('show');
+                        correctCount++;
+                    } else if (userVal !== '') {
+                        input.classList.add('incorrect');
+                    }
+                });
+
+                const score = Math.round((correctCount / config.count) * 100);
+                document.getElementById(`score-display-${tabId}`).textContent = score;
+                this.showResultModal(score, allAnswered);
+            }
+
+            showResultModal(score, allAnswered) {
+                const scoreText = document.getElementById('modal-score');
+                const msgText = document.getElementById('modal-message');
+                scoreText.textContent = score + "点";
+
+                if (!allAnswered) {
+                    msgText.innerHTML = "まだといていない<br>もんだいがあるよ！";
+                } else if (score === 100) {
+                    msgText.innerHTML = "パーフェクト！<br>すごい計算力だね✨";
+                    this.startConfetti();
+                    this.playFanfare();
+                } else if (score >= 80) {
+                    msgText.innerHTML = "おしい！<br>あとちょっと！";
+                    this.playGoodSound();
+                } else {
+                    msgText.innerHTML = "あきらめずに<br>がんばろう！";
+                }
+                this.modal.classList.add('show');
+            }
+
+            closeModal() {
+                this.modal.classList.remove('show');
+                this.stopConfetti();
+            }
+
+            playTone(freq, duration, type = 'sine', startTime = 0) {
+                if (this.audioCtx.state === 'suspended') this.audioCtx.resume();
+                const osc = this.audioCtx.createOscillator();
+                const gainNode = this.audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.audioCtx.currentTime + startTime);
+                gainNode.gain.setValueAtTime(0.2, this.audioCtx.currentTime + startTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioCtx.currentTime + startTime + duration);
+                osc.connect(gainNode);
+                gainNode.connect(this.audioCtx.destination);
+                osc.start(this.audioCtx.currentTime + startTime);
+                osc.stop(this.audioCtx.currentTime + startTime + duration);
+            }
+            playFanfare() {
+                const now = 0;
+                this.playTone(523.25, 0.2, 'square', now);
+                this.playTone(659.25, 0.4, 'square', now + 0.3);
+                this.playTone(783.99, 0.4, 'square', now + 0.6);
+                this.playTone(1046.50, 0.8, 'square', now + 0.8);
+            }
+            playGoodSound() {
+                this.playTone(659.25, 0.1, 'sine', 0);
+                this.playTone(1046.50, 0.3, 'sine', 0.1);
+            }
+
+            setupConfetti() {
+                this.canvas = document.getElementById('confetti-canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.resizeCanvas();
+            }
+            resizeCanvas() {
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+            }
+            startConfetti() {
+                if (this.animationId) return;
+                this.particles = Array.from({length: 100}, () => ({
+                    x: Math.random() * this.canvas.width,
+                    y: Math.random() * this.canvas.height - this.canvas.height,
+                    size: Math.random() * 10 + 5,
+                    speedY: Math.random() * 3 + 2,
+                    color: `hsl(${Math.random() * 360}, 100%, 50%)`,
+                    rotation: Math.random() * 360
+                }));
+                this.animateConfetti();
+            }
+            stopConfetti() {
+                if (this.animationId) cancelAnimationFrame(this.animationId);
+                this.animationId = null;
+                if (this.ctx) {
+                    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                }
+            }
+            animateConfetti() {
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                this.particles.forEach(p => {
+                    p.y += p.speedY;
+                    p.rotation += 2;
+                    if (p.y > this.canvas.height) p.y = -10;
+                    this.ctx.save();
+                    this.ctx.translate(p.x, p.y);
+                    this.ctx.rotate(p.rotation * Math.PI / 180);
+                    this.ctx.fillStyle = p.color;
+                    this.ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size);
+                    this.ctx.restore();
+                });
+                this.animationId = requestAnimationFrame(() => this.animateConfetti());
+            }
+
+            saveCurrentSheetAsImage() {
+                const tabId = this.currentTab;
+                const sheet = document.getElementById(`sheet-${tabId}`);
+                const title = sheet.querySelector('.header-title h1').innerText;
+                const nameInput = sheet.querySelector('.header-input:nth-of-type(3)');
+                const name = nameInput.value || '名無し';
+                
+                sheet.classList.add('capturing'); // 画像保存用クラスを追加
+
+                html2canvas(sheet, {
+                    scale: 2, 
+                    backgroundColor: '#ffffff',
+                    useCORS: true
+                }).then(canvas => {
+                    const link = document.createElement('a');
+                    link.download = `${title}_${name}.png`;
+                    link.href = canvas.toDataURL();
+                    link.click();
+                    sheet.classList.remove('capturing'); // 保存後にクラスを削除
+                }).catch(err => {
+                    console.error("Image save failed:", err);
+                    alert("画像の保存に失敗しました。");
+                    sheet.classList.remove('capturing'); // エラー時もクラスを削除
+                });
+            }
+
+            printSheets() {
+                const tabId = this.currentTab;
+                const problemSet = this.problems[tabId];
+                const config = this.PROBLEM_CONFIG[tabId];
+                
+                const year = document.querySelector(`#sheet-${tabId} .header-input:nth-of-type(1)`).value;
+                const classVal = document.querySelector(`#sheet-${tabId} .header-input:nth-of-type(2)`).value;
+                const name = document.querySelector(`#sheet-${tabId} .header-input:nth-of-type(3)`).value;
+
+                const printArea = document.getElementById('print-area');
+                printArea.innerHTML = '';
+
+                printArea.appendChild(this.createSheetElement(tabId, problemSet, config, {year, classVal, name}, false));
+                printArea.appendChild(this.createSheetElement(tabId, problemSet, config, {year, classVal, name}, true));
+
+                window.print();
+            }
+
+            createSheetElement(tabId, problems, config, headerData, isAnswer) {
+                const sheet = document.createElement('div');
+                sheet.className = 'print-sheet ' + (isAnswer ? 'answer-mode' : 'question-mode');
+
+                let title = "";
+                if (tabId === 1) title = "小数のたし算";
+                else if (tabId === 2) title = "小数のひき算";
+                else if (tabId === 3) title = "小数のたし算（筆算）";
+                else title = "小数のひき算（筆算）";
+
+                if (isAnswer) title += "【解答】";
+
+                let html = `
+                    <div class="header-box">
+                        <div class="header-title">
+                            <div class="text-gray-500 font-bold mb-1 text-sm">3年生 算数</div>
+                            <h1 class="text-2xl font-black text-gray-800 whitespace-nowrap">${title}</h1>
+                        </div>
+                        <div class="header-inputs">
+                            <input type="text" class="header-input w-12" value="${headerData.year}">
+                            <span class="header-label">年</span>
+                            <input type="text" class="header-input w-12" value="${headerData.classVal}">
+                            <span class="header-label">組</span>
+                            <span class="header-label ml-2">名前</span>
+                            <input type="text" class="header-input w-48" value="${headerData.name}">
+                        </div>
+                    </div>
+                `;
+
+                if (config.type === 'h') {
+                    html += `<div class="problems-wrapper-h">`;
+                    let colLeft = '<div class="problem-column">';
+                    let colRight = '<div class="problem-column">';
+                    
+                    problems.forEach((item, index) => {
+                        const num = index + 1;
+                        const n1Val = this.toFullWidth(item.n1);
+                        const n2Val = this.toFullWidth(item.n2);
+                        const opVal = this.toFullWidth(item.operator);
+                        const val = isAnswer ? item.ans : '';
+                        
+                        const itemHtml = `
+                            <div class="problem-item-h">
+                                <span class="problem-number">(${num})</span>
+                                <span class="text-xl mr-2">${n1Val} ${opVal} ${n2Val}</span>
+                                <span class="mx-1">＝</span>
+                                <div class="input-wrapper">
+                                    <input type="text" class="box" value="${val}">
+                                </div>
+                            </div>
+                        `;
+                        if (index % 2 === 0) colLeft += itemHtml;
+                        else colRight += itemHtml;
+                    });
+                    html += colLeft + '</div>' + colRight + '</div></div>';
+                } else {
+                    html += `<div class="problems-wrapper-v">`;
+                    problems.forEach((item, index) => {
+                        const num = index + 1;
+                        const n1Val = this.formatVerticalNum(item.n1);
+                        const n2Val = this.formatVerticalNum(item.n2);
+                        const opVal = this.toFullWidth(item.operator);
+                        const val = isAnswer ? item.ans : '';
+
+                        html += `
+                            <div class="problem-item-v">
+                                <span class="problem-number">(${num})</span>
+                                <div class="vertical-calc">
+                                    <div class="v-num1">${n1Val}</div>
+                                    <div class="v-operator">${opVal}</div>
+                                    <div class="v-num2">${n2Val}</div>
+                                    <div class="v-line"></div>
+                                    <div class="v-answer-area">
+                                        <div class="input-wrapper">
+                                            <input type="text" class="box" value="${val}">
+                                            ${isAnswer ? '<div class="input-mark show">○</div>' : ''}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    html += `</div>`;
+                }
+                sheet.innerHTML = html;
+                return sheet;
+            }
+        }
+
+        const app = new MathApp();
+    </script>
+</body>
+</html>
